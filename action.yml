@@ -1,5 +1,5 @@
 name: PHP Vuln Check
-description: Fail the build when Dockerfiles, compose files or Kubernetes manifests use a PHP version affected by PHP2Shell (CVE-2026-109618 / CVE-2026-109619).
+description: Fail the build on Docker, compose or Kubernetes PHP versions affected by PHP2Shell (CVE-2026-109618 / CVE-2026-109619).
 author: Ethoic Inc
 branding:
   icon: shield
