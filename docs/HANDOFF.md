@@ -1,8 +1,8 @@
 # Handoff
 
-## State (2026-12-02): official tool, v0.2.0
+## State (2026-12-02): official tool, v0.2.1
 - The Action is live on GitHub Marketplace: https://github.com/marketplace/actions/php-vuln-check (first listed with v0.1.5; security contact hello@ethoic.com). Re-tick "Publish this Action to the GitHub Marketplace" on a release only if a new release does not show there.
-- v0.2.0 adds CVE-2026-129182 (`PHP85-BACKTRACE`, fixed in 8.5.13) and knows PHP 8.6.0. Advisories with `older_unaffected` report older branches as not affected; `drop_unaffected` hides that line when another advisory covers the target.
+- v0.2.1 (README-only: PyPI-first install, links that work on PyPI). v0.2.0 adds CVE-2026-129182 (`PHP85-BACKTRACE`, fixed in 8.5.13) and knows PHP 8.6.0. Advisories with `older_unaffected` report older branches as not affected; `drop_unaffected` hides that line when another advisory covers the target.
 - Releases carry signed build provenance (`attest-build-provenance`). `scorecard.yml` publishes the OpenSSF Scorecard badge; `data-freshness.yml` opens an issue monthly when `DATA_CHECKED` is over 30 days old.
 
 ## State (2026-10-22): launched, then moved to the ethoic-inc org

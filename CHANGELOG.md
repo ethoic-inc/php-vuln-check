@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.1 (2026-12-02)
+
+- README: the quickstart installs from PyPI (`pipx install php-vuln-check`), the sample output follows the install, and links to LICENSE, CONTRIBUTING, SECURITY and the code of conduct work on the PyPI page too. PyPI and Marketplace badges.
+- No change in detection behavior or advisory data.
+
 ## 0.2.0 (2026-12-02)
 
 - New advisory: **CVE-2026-129182** (`PHP85-BACKTRACE`, GHSA-2fjv-p558-g82m), a critical use-after-free in PHP 8.5 fatal-error backtraces, fixed in 8.5.13. PHP 8.5.12 now fails where it passed before. Older branches are reported as not affected, and that line is dropped when another advisory already covers the same target.
