@@ -3,6 +3,7 @@
 **A PHP vulnerability checker for [PHP2Shell](https://sansec.io/research/php2shell) (CVE-2026-109618 and CVE-2026-109619).** It tells you which of your servers, Docker images and pipelines still run vulnerable PHP, including the distro-backport cases that version-only checks get wrong. One file, no dependencies, and it never sends exploit traffic.
 
 [![CI](https://github.com/ethoic-inc/php-vuln-check/actions/workflows/ci.yml/badge.svg)](https://github.com/ethoic-inc/php-vuln-check/actions/workflows/ci.yml)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/ethoic-inc/php-vuln-check/badge)](https://scorecard.dev/viewer/?uri=github.com/ethoic-inc/php-vuln-check)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Python 3.6+](https://img.shields.io/badge/python-3.6%2B-blue)
 ![Dependencies: none](https://img.shields.io/badge/dependencies-none-brightgreen)
@@ -26,7 +27,7 @@ curl -fsSLO https://github.com/ethoic-inc/php-vuln-check/releases/latest/downloa
 python3 php_vuln_check.py
 ```
 
-Each release also publishes `SHA256SUMS` so you can verify the file first. On Python 3.6 hosts this single file is the way to go; `pipx` needs a newer Python.
+Each release also publishes `SHA256SUMS` and signed build provenance, so you can verify the file first (`gh attestation verify php_vuln_check.py --repo ethoic-inc/php-vuln-check`). On Python 3.6 hosts this single file is the way to go; `pipx` needs a newer Python.
 
 ```text
 VULNERABLE  php:7.4-apache
@@ -60,12 +61,15 @@ PHP2Shell is a pair of critical remote code execution bugs in the PHP engine its
 
 | PHP branch | Fixed in | What to do |
 |---|---|---|
-| 8.5 | **8.5.12** | upgrade |
+| 8.6 | **8.6.0** (first release) | nothing |
+| 8.5 | **8.5.12** | upgrade (to 8.5.13: see below) |
 | 8.4 | **8.4.27** | upgrade |
 | 8.3 | **8.3.36** | upgrade |
 | 8.2 | **8.2.35** | upgrade |
 | 8.1, 8.0, 7.4 | no release; PHP published source backports on php-src branches (`PHP-8.1-CVE-2026-109618-109619` and the 8.0 and 7.4 equivalents) | build from them, use a vendor backport, or move to a supported branch |
 | 7.3 and older | nothing | upgrade |
+
+**PHP 8.5 also has CVE-2026-129182** ([GHSA-2fjv-p558-g82m](https://github.com/php/php-src/security/advisories/GHSA-2fjv-p558-g82m), critical, CVSS 9.2), a use-after-free in fatal-error backtraces fixed in **8.5.13** (and in 8.6.0). Older branches are not affected. The tool checks it too, so 8.5.12 still fails; until you can update, set `fatal_error_backtraces=0` in admin config and restart workers.
 
 Sources: PHP's advisories above are the primary record. Analysis and mitigations: [Sansec](https://sansec.io/research/php2shell), [Help Net Security](https://www.helpnetsecurity.com/2026/10/21/php2shell-php-vulnerabilities-patched-cve-2026-109618-cve-2026-109619/), [watchTowr](https://watchtowr.com/intelligence/php-cve-2026-109618-faq/). Reports on how widely it is exploited conflict, so patch rather than wait.
 
@@ -135,7 +139,7 @@ jobs:
     permissions: { contents: read, security-events: write }
     steps:
       - uses: actions/checkout@v4
-      - uses: ethoic-inc/php-vuln-check@v0.1.5
+      - uses: ethoic-inc/php-vuln-check@v0.2.0
         with:
           fail-on: vulnerable          # or "review" to also fail on floating tags
           sarif-file: php-vuln.sarif
@@ -150,7 +154,7 @@ Findings show up in your repository's Security tab with the Dockerfile line. To 
 # .pre-commit-config.yaml
 repos:
   - repo: https://github.com/ethoic-inc/php-vuln-check
-    rev: v0.1.5
+    rev: v0.2.0
     hooks:
       - id: php-vuln-check-images
 ```

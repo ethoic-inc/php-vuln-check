@@ -30,7 +30,7 @@ import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
-__version__ = "0.1.5"
+__version__ = "0.2.0"
 REPO_URL = "https://github.com/ethoic-inc/php-vuln-check"
 
 VULNERABLE, REVIEW, PATCHED, ERROR, NONE = "VULNERABLE", "REVIEW", "PATCHED", "ERROR", "NONE"
@@ -47,7 +47,8 @@ ADVISORIES = [
         "published": "2026-10-21",
         # PHP's own advisories list only 8.2 to 8.5; Sansec reports exposure back to 5.4 (older branches get no release).
         "min_affected": "5.4.0",
-        "fixed": {"8.2": "8.2.35", "8.3": "8.3.36", "8.4": "8.4.27", "8.5": "8.5.12"},
+        # 8.6 is not in PHP's advisories: 8.6.0 (2026-11-19) is its first release and contains the fix (php-src 3584a98bda).
+        "fixed": {"8.2": "8.2.35", "8.3": "8.3.36", "8.4": "8.4.27", "8.5": "8.5.12", "8.6": "8.6.0"},
         "summary": (
             "Unauthenticated remote code execution in the PHP engine (Apache mod_php "
             "and PHP-FPM), triggered by a fatal error such as running out of memory "
@@ -80,12 +81,37 @@ ADVISORIES = [
             {"title": "Help Net Security", "url": "https://www.helpnetsecurity.com/2026/10/21/php2shell-php-vulnerabilities-patched-cve-2026-109618-cve-2026-109619/"},
             {"title": "watchTowr FAQ", "url": "https://watchtowr.com/intelligence/php-cve-2026-109618-faq/"},
         ],
-    }
+    },
+    {
+        "id": "PHP85-BACKTRACE",
+        "name": "PHP 8.5 backtrace use-after-free",
+        "cves": ["CVE-2026-129182"],
+        "severity": "critical",
+        "cvss": "9.2 (CVSS v4.0)",
+        "published": "2026-11-19",
+        # Follow-up to CVE-2026-109619: the global was added in 8.5.0, so 8.4 and older are not affected.
+        "min_affected": "8.5.0",
+        "older_unaffected": True,
+        # 8.6.0 contains the fix (php-src 38c29ecfb9), though PHP's advisory lists only 8.5.
+        "fixed": {"8.5": "8.5.13", "8.6": "8.6.0"},
+        "summary": (
+            "Use-after-free in PHP 8.5 when shutdown work recreates the fatal-error backtrace, "
+            "which a later request on the same PHP-FPM or mod_php worker can read. A follow-up "
+            "to CVE-2026-109619; 8.5.12 does not fix it."
+        ),
+        "mitigations": [
+            "Update PHP 8.5 to 8.5.13 or later (or 8.6), then restart PHP-FPM / Apache.",
+            "Temporary: set fatal_error_backtraces=0 in admin config, make sure no request-specific config re-enables it, and restart every worker.",
+        ],
+        "references": [
+            {"title": "PHP advisory for CVE-2026-129182", "url": "https://github.com/php/php-src/security/advisories/GHSA-2fjv-p558-g82m"},
+        ],
+    },
 ]
 ADVISORIES_BY_ID = {a["id"]: a for a in ADVISORIES}
 # The day ADVISORIES (fixed versions and vendor builds) was last checked against the vendors.
 # Bump it with every data update; reports warn once it is older than STALE_AFTER_DAYS.
-DATA_CHECKED = "2026-10-23"
+DATA_CHECKED = "2026-12-02"
 STALE_AFTER_DAYS = 30
 
 CONFIG_KEYS = ("session.upload_progress.enabled", "memory_limit", "fatal_error_backtraces")
@@ -100,6 +126,28 @@ CONTROL_RE = re.compile(r"[\x00-\x1f\x7f-\x9f]")
 
 MAX_TEXT_FILE = 2 * 1024 * 1024
 BIN = {"dpkg": "/usr/bin/dpkg", "dpkg-query": "/usr/bin/dpkg-query", "rpm": "/usr/bin/rpm"}
+
+
+# Reason text for a version older than an advisory's affected range (advisories with older_unaffected).
+UNAFFECTED = "is not affected: the bug was introduced in"
+
+
+def drop_unaffected(findings):
+    """Drop 'not affected' findings for a target that another advisory already reports on.
+
+    With several advisories, a PHP 8.3 install would otherwise show a second PATCHED line for a
+    PHP 8.5-only bug. One is kept when it is all a target has, so the target never disappears."""
+    def key(f):
+        return (f.get("host"), f["kind"], f["target"], json.dumps(f.get("location"), sort_keys=True))
+    covered = set(key(f) for f in findings if UNAFFECTED not in (f.get("reason") or ""))
+    out, seen = [], set()
+    for f in findings:
+        if UNAFFECTED in (f.get("reason") or ""):
+            if key(f) in covered or key(f) in seen:
+                continue
+            seen.add(key(f))
+        out.append(f)
+    return out
 
 
 class UsageError(Exception):
@@ -162,6 +210,8 @@ def evaluate(adv, version, backports=None, packaged=False, tail=True):
     else:
         if (major, minor) > newest:
             return REVIEW, "branch %s is newer than this tool's advisory data; check the PHP release notes" % branch
+        if (major, minor) < floor and adv.get("older_unaffected"):
+            return PATCHED, "%s %s PHP %s" % (shown, UNAFFECTED, adv["min_affected"].rsplit(".", 1)[0])
         if (major, minor) < floor:
             return REVIEW, "%s is older than the documented affected range (PHP %s+) but long end-of-life; upgrade" % (shown, adv["min_affected"].rsplit(".", 1)[0])
         why = "branch %s is end-of-life and has no upstream release" % branch
@@ -191,6 +241,8 @@ def evaluate_branch_only(adv, major, minor):
         )
     if (major, minor) > newest:
         return REVIEW, "branch %s is newer than this tool's advisory data" % branch
+    if (major, minor) < floor and adv.get("older_unaffected"):
+        return PATCHED, "branch %s %s PHP %s" % (branch, UNAFFECTED, adv["min_affected"].rsplit(".", 1)[0])
     if (major, minor) < floor:
         return REVIEW, "branch %s is older than the documented affected range but long end-of-life; upgrade" % branch
     return VULNERABLE, "branch %s is end-of-life with no upstream release; pulling a newer image on this branch cannot fix it" % branch
@@ -1276,6 +1328,8 @@ def render_text(report, advisories, color, quiet):
         head = clean(f["target"])
         if f.get("host") and report["mode"] == "fleet":
             head = "%s  %s" % (clean(f["host"]), head)
+        if len(advisories) > 1 and f.get("advisory") in ADVISORIES_BY_ID:
+            head += "  (%s)" % ", ".join(ADVISORIES_BY_ID[f["advisory"]]["cves"])
         out.append("%s  %s" % (paint(f["status"], "%-10s" % f["status"]), head))
         detail = [clean(d) for d in (
             ("PHP %s" % f["version"]) if f.get("version") else None,
@@ -1303,7 +1357,10 @@ def render_text(report, advisories, color, quiet):
     if not quiet and (s["vulnerable"] or s["review"]):
         out.append("")
         out.append("What to do:")
+        open_ids = set(f["advisory"] for f in report["findings"] if f["status"] in (VULNERABLE, REVIEW))
         for adv in advisories:
+            if adv["id"] not in open_ids:
+                continue
             for step in adv["mitigations"]:
                 out.append("  - " + step)
             out.append("  - Details: " + adv["references"][0]["url"])
@@ -1477,6 +1534,7 @@ def main(argv=None):
         advisories = [ADVISORIES_BY_ID[i] for i in args.advisory] if args.advisory else list(ADVISORIES)
         handlers = {"scan": cmd_scan, "images": cmd_images, "url": cmd_url, "fleet": cmd_fleet}
         findings, notes = handlers[args.command](args, advisories)
+        findings = drop_unaffected(findings)
         report = build_report(findings, notes, args.command)
 
         color = (not args.no_color and not args.output and sys.stdout.isatty() and "NO_COLOR" not in os.environ)

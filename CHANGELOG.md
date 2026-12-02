@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.0 (2026-12-02)
+
+- New advisory: **CVE-2026-129182** (`PHP85-BACKTRACE`, GHSA-2fjv-p558-g82m), a critical use-after-free in PHP 8.5 fatal-error backtraces, fixed in 8.5.13. PHP 8.5.12 now fails where it passed before. Older branches are reported as not affected, and that line is dropped when another advisory already covers the same target.
+- PHP 8.6.0 (19 Nov 2026) is recognised as fixed for PHP2Shell and CVE-2026-129182, instead of an unknown branch needing review.
+- "What to do" lists mitigations only for advisories with open findings.
+- Advisory data re-checked on 2026-12-02 against PHP's advisories and php.net releases.
+- Releases carry signed build provenance (`gh attestation verify`). A monthly workflow opens an issue when the advisory data is over 30 days old. OpenSSF Scorecard runs weekly.
+
 ## 0.1.5 (2026-12-02)
 
 - The Action is listed on GitHub Marketplace. Its `action.yml` description is shorter to meet Marketplace's 125-character limit.
