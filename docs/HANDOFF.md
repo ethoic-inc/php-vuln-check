@@ -1,5 +1,10 @@
 # Handoff
 
+## State (2026-12-02): official tool, v0.2.0
+- The Action is live on GitHub Marketplace: https://github.com/marketplace/actions/php-vuln-check (first listed with v0.1.5; security contact hello@ethoic.com). Re-tick "Publish this Action to the GitHub Marketplace" on a release only if a new release does not show there.
+- v0.2.0 adds CVE-2026-129182 (`PHP85-BACKTRACE`, fixed in 8.5.13) and knows PHP 8.6.0. Advisories with `older_unaffected` report older branches as not affected; `drop_unaffected` hides that line when another advisory covers the target.
+- Releases carry signed build provenance (`attest-build-provenance`). `scorecard.yml` publishes the OpenSSF Scorecard badge; `data-freshness.yml` opens an issue monthly when `DATA_CHECKED` is over 30 days old.
+
 ## State (2026-10-22): launched, then moved to the ethoic-inc org
 - The repo was transferred from `jake-bowser` to the `ethoic-inc` GitHub organization the same day (before any posts or stars) and released as v0.1.1; v0.1.2 followed the same day with primary-source advisories, the code of conduct and more tests. Old repo and download URLs redirect; the old Pages URL does not. Copyright holder is Ethoic Inc (see `LICENSE`).
 - v0.1.2 is the latest release and is public: https://github.com/ethoic-inc/php-vuln-check, with the single-file download, wheel, sdist and SHA256SUMS attached, and the landing page on GitHub Pages (`site/`, deployed by `pages.yml`).
@@ -26,8 +31,7 @@
 1. Watch Issues and Discussions; wrong-detection reports (label `detection`) are the best signal.
 2. Add the next PHP advisory as one dict in `ADVISORIES` (see CONTRIBUTING.md).
 3. Starter issues: Windows (#2), SUSE/Arch/Alpine changelogs (#3), next advisory (#4).
-4. Optional publishing: PyPI (register a trusted publisher for `release.yml`, then set repository variable `PYPI_PUBLISH=true`); GitHub Marketplace listing for the Action.
-5. By hand only: upload `site/social-preview.png` (Settings > General > Social preview, GitHub has no API for it) and turn on the two-factor requirement for the `ethoic-inc` org.
+4. PyPI: register a trusted publisher for `release.yml` (environment `pypi`), then set repository variable `PYPI_PUBLISH=true`.
 
 ## Decisions
 - Name is generic (`php-vuln-check`) so the repo outlives this CVE; PHP2Shell keywords live in the description, topics, README and site.

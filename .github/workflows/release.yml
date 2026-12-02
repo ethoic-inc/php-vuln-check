@@ -1,7 +1,8 @@
 name: Release
 
 # Pushing a tag like v0.1.0 attaches the single-file download, the wheel, the sdist
-# and SHA256SUMS to the GitHub release (creating it if needed).
+# and SHA256SUMS to the GitHub release (creating it if needed), with signed build provenance:
+#   gh attestation verify php_vuln_check.py --repo ethoic-inc/php-vuln-check
 # Run it by hand (workflow_dispatch) for a dry run: it builds, uploads and re-downloads the
 # artifacts and checks them, but creates no release.
 # Publishing to PyPI is opt-in: set the repository variable PYPI_PUBLISH to "true"
@@ -19,6 +20,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -41,6 +44,14 @@ jobs:
           python -m build
           cp php_vuln_check.py dist/
           cd dist && sha256sum * > SHA256SUMS && cat SHA256SUMS
+      - name: Sign build provenance
+        if: github.ref_type == 'tag'
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            dist/*.whl
+            dist/*.tar.gz
+            dist/php_vuln_check.py
       - name: Attach to the GitHub release
         if: github.ref_type == 'tag'
         env:
@@ -71,7 +82,7 @@ jobs:
         run: |
           cd dist && ls -l && sha256sum -c SHA256SUMS
           python3 php_vuln_check.py --version
-          python3 php_vuln_check.py images --image php:8.5.12 --no-color
+          python3 php_vuln_check.py images --image php:8.5.13 --no-color
 
   pypi:
     needs: build

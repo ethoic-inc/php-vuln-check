@@ -1,0 +1,41 @@
+name: Advisory data freshness
+
+# Monthly reminder: the advisory data (DATA_CHECKED in php_vuln_check.py) must be
+# re-checked against PHP's advisories and php.net releases at least every 30 days.
+# Opens one issue when it is stale; the tool itself also warns users then.
+on:
+  schedule:
+    - cron: "0 14 1 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check DATA_CHECKED age
+        id: age
+        run: |
+          CHECKED=$(sed -n 's/^DATA_CHECKED = "\(.*\)"/\1/p' php_vuln_check.py)
+          DAYS=$(( ( $(date -u +%s) - $(date -u -d "$CHECKED" +%s) ) / 86400 ))
+          echo "DATA_CHECKED=$CHECKED ($DAYS days old)"
+          echo "checked=$CHECKED" >> "$GITHUB_OUTPUT"
+          echo "days=$DAYS" >> "$GITHUB_OUTPUT"
+      - name: Open an issue when stale
+        if: fromJSON(steps.age.outputs.days) > 30
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHECKED: ${{ steps.age.outputs.checked }}
+          DAYS: ${{ steps.age.outputs.days }}
+        run: |
+          TITLE="Advisory data is stale (checked $CHECKED)"
+          if gh issue list --state open --search "in:title Advisory data is stale" --json number --jq 'length' | grep -qx 0; then
+            gh issue create --title "$TITLE" --body "DATA_CHECKED is $DAYS days old. Re-check PHP's security advisories (github.com/php/php-src/security/advisories) and php.net releases, update ADVISORIES and DATA_CHECKED, then cut a release."
+          fi
+          exit 1

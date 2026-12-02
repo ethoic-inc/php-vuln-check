@@ -81,6 +81,44 @@ class VersionLogic(unittest.TestCase):
 
     def test_unknown_future_branch_needs_review(self):
         self.assertEqual(ev("9.0.1")[0], pvc.REVIEW)
+        self.assertEqual(ev("8.7.0")[0], pvc.REVIEW)
+
+    def test_php86_ships_the_fix(self):
+        self.assertEqual(ev("8.6.0")[0], pvc.PATCHED)
+
+
+class BacktraceAdvisory(unittest.TestCase):
+    ADV = pvc.ADVISORIES_BY_ID["PHP85-BACKTRACE"]
+
+    def ev(self, version):
+        return pvc.evaluate(self.ADV, pvc.parse_version(version))[0]
+
+    def test_only_php85_before_fix_is_vulnerable(self):
+        self.assertEqual(self.ev("8.5.12"), pvc.VULNERABLE)
+        self.assertEqual(self.ev("8.5.13"), pvc.PATCHED)
+        self.assertEqual(self.ev("8.6.0"), pvc.PATCHED)
+
+    def test_older_branches_are_not_affected(self):
+        for v in ("8.4.27", "8.1.2", "7.4.33"):
+            status, reason = pvc.evaluate(self.ADV, pvc.parse_version(v))[:2]
+            self.assertEqual(status, pvc.PATCHED, v)
+            self.assertIn(pvc.UNAFFECTED, reason)
+
+    def test_unaffected_findings_are_dropped_when_another_advisory_covers_target(self):
+        _, out = cli("images", "--image", "php:7.4.33", "--format", "json")
+        findings = json.loads(out)["findings"]
+        self.assertEqual([f["advisory"] for f in findings], ["PHP2SHELL"])
+
+    def test_text_names_the_cve_on_each_line(self):
+        _, out = cli("images", "--image", "php:8.5.12", "--no-color")
+        self.assertIn("VULNERABLE  php:8.5.12  (CVE-2026-129182)", out)
+        self.assertIn("PATCHED     php:8.5.12  (CVE-2026-109618, CVE-2026-109619)", out)
+
+    def test_php8512_image_fails(self):
+        code, out = cli("images", "--image", "php:8.5.12", "--format", "json")
+        self.assertEqual(code, 1)
+        found = {f["advisory"]: f["status"] for f in json.loads(out)["findings"]}
+        self.assertEqual(found, {"PHP2SHELL": pvc.PATCHED, "PHP85-BACKTRACE": pvc.VULNERABLE})
 
     def test_prerelease_needs_review(self):
         self.assertEqual(ev("8.5.0RC1")[0], pvc.REVIEW)
@@ -644,7 +682,7 @@ class ImagesCommand(unittest.TestCase):
                 loc = result["locations"][0]["physicalLocation"]
                 self.assertEqual(loc["artifactLocation"]["uri"], "my%20dir/Dockerfile")
                 self.assertEqual(loc["region"]["startLine"], 1)
-                code, _ = cli("images", "--image", "php:8.5.12")
+                code, _ = cli("images", "--image", "php:8.5.13")
                 self.assertEqual(code, 0)
             finally:
                 os.chdir(cwd)
@@ -655,8 +693,8 @@ class ImagesCommand(unittest.TestCase):
         self.assertEqual(json.loads(out)["runs"][0]["results"], [])
 
     def test_image_flag_does_not_scan_cwd(self):
-        code, out = cli("images", "--image", "php:8.5.12", "--format", "json")
-        self.assertEqual(len(json.loads(out)["findings"]), 1)
+        code, out = cli("images", "--image", "php:8.5.13", "--format", "json")
+        self.assertEqual({f["target"] for f in json.loads(out)["findings"]}, {"php:8.5.13"})
 
     def test_missing_path_is_an_error(self):
         code, _ = cli("images", "/definitely/not/here")
@@ -883,7 +921,7 @@ class Output(unittest.TestCase):
         self.assertNotIn("checking PHP2Shell", out)
 
     def test_patched_text_reminds_to_restart(self):
-        _, out = cli("images", "--image", "php:8.5.12")
+        _, out = cli("images", "--image", "php:8.5.13")
         self.assertIn("restart PHP-FPM or Apache", out)
 
     def test_control_characters_in_findings_are_neutralised(self):
