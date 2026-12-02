@@ -4,30 +4,21 @@
 
 [![CI](https://github.com/ethoic-inc/php-vuln-check/actions/workflows/ci.yml/badge.svg)](https://github.com/ethoic-inc/php-vuln-check/actions/workflows/ci.yml)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/ethoic-inc/php-vuln-check/badge)](https://scorecard.dev/viewer/?uri=github.com/ethoic-inc/php-vuln-check)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![PyPI](https://img.shields.io/pypi/v/php-vuln-check)](https://pypi.org/project/php-vuln-check/)
+[![GitHub Marketplace](https://img.shields.io/badge/marketplace-php--vuln--check-blue?logo=github)](https://github.com/marketplace/actions/php-vuln-check)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/ethoic-inc/php-vuln-check/blob/main/LICENSE)
 ![Python 3.6+](https://img.shields.io/badge/python-3.6%2B-blue)
 ![Dependencies: none](https://img.shields.io/badge/dependencies-none-brightgreen)
 
 *An open-source project from [Ethoic Inc](https://ethoic.com).*
 
-**Tested on real systems, not only fixtures.** CI installs PHP packages in Debian 12 and 13, Ubuntu 20.04 to 24.04, AlmaLinux 8 and 9, Rocky 9, Fedora, Amazon Linux, Alpine and the official `php` images, runs the tool there, and runs the unit tests on Python 3.6 to 3.13. It was security-reviewed independently before release.
-
 ## Check your PHP in 10 seconds
 
 ```bash
-pipx install git+https://github.com/ethoic-inc/php-vuln-check
-php-vuln-check                 # audit PHP on this server
-php-vuln-check images .        # audit Dockerfiles, compose files and Kubernetes manifests
+pipx install php-vuln-check   # or: pip install php-vuln-check
+php-vuln-check                # audit PHP on this server
+php-vuln-check images .       # audit Dockerfiles, compose files and Kubernetes manifests
 ```
-
-No install needed either. It is a single file with no dependencies, so you can drop it on a server:
-
-```bash
-curl -fsSLO https://github.com/ethoic-inc/php-vuln-check/releases/latest/download/php_vuln_check.py
-python3 php_vuln_check.py
-```
-
-Each release also publishes `SHA256SUMS` and signed build provenance, so you can verify the file first (`gh attestation verify php_vuln_check.py --repo ethoic-inc/php-vuln-check`). On Python 3.6 hosts this single file is the way to go; `pipx` needs a newer Python.
 
 ```text
 VULNERABLE  php:7.4-apache
@@ -54,6 +45,17 @@ Summary: 2 vulnerable | 1 need review | 1 patched
 ```
 
 Try it yourself: `php-vuln-check images examples/demo`.
+
+Run it once without installing anything permanent: `uvx php-vuln-check`. Or skip Python packaging entirely: it is a single file with no dependencies, so you can drop it on a server:
+
+```bash
+curl -fsSLO https://github.com/ethoic-inc/php-vuln-check/releases/latest/download/php_vuln_check.py
+python3 php_vuln_check.py
+```
+
+Each release also publishes `SHA256SUMS` and signed build provenance, so you can verify the file first (`gh attestation verify php_vuln_check.py --repo ethoic-inc/php-vuln-check`). On Python 3.6 hosts this single file is the way to go; `pipx` needs a newer Python.
+
+**Tested on real systems, not only fixtures.** CI installs PHP packages in Debian 12 and 13, Ubuntu 20.04 to 24.04, AlmaLinux 8 and 9, Rocky 9, Fedora, Amazon Linux, Alpine and the official `php` images, runs the tool there, and runs the unit tests on Python 3.6 to 3.13. It was security-reviewed independently before release.
 
 ## What PHP2Shell is, and who is affected
 
@@ -130,6 +132,8 @@ The script is streamed over SSH (`python3 -` on the host), so nothing is install
 
 ## Gate your pipeline
 
+The [GitHub Action](https://github.com/marketplace/actions/php-vuln-check) fails the build on vulnerable PHP images and reports each one in code scanning:
+
 ```yaml
 # .github/workflows/php-check.yml
 on: [push, pull_request]
@@ -200,11 +204,11 @@ It sends no exploit traffic. `scan` reads files and runs `php -n -v` and `php -i
 Update PHP and restart PHP-FPM or Apache. Until then, the partial, temporary mitigations in PHP's advisory are, in its order: enforce `memory_limit=-1` in admin config and cap request body size at the web server; set `session.upload_progress.enabled=0` (and `fatal_error_backtraces=0` on PHP 8.5) and restart every worker; and, only if the application takes no uploads, block `multipart/form-data` at the web server. See the [Sansec write-up](https://sansec.io/research/php2shell) for exact snippets.
 
 **Does it find other PHP CVEs?**
-Not yet. Advisories are one entry in the `ADVISORIES` list at the top of `php_vuln_check.py`, so adding the next one is a small pull request. See [CONTRIBUTING.md](CONTRIBUTING.md).
+Not yet. Advisories are one entry in the `ADVISORIES` list at the top of `php_vuln_check.py`, so adding the next one is a small pull request. See [CONTRIBUTING.md](https://github.com/ethoic-inc/php-vuln-check/blob/main/CONTRIBUTING.md).
 
 ## Contributing
 
-Wrong result on your distro, a package manager we should read, or the next PHP advisory: open an issue or a pull request. Start with [CONTRIBUTING.md](CONTRIBUTING.md). To report a security problem in this tool, see [SECURITY.md](SECURITY.md). Taking part means following the [Code of Conduct](CODE_OF_CONDUCT.md).
+Wrong result on your distro, a package manager we should read, or the next PHP advisory: open an issue or a pull request. Start with [CONTRIBUTING.md](https://github.com/ethoic-inc/php-vuln-check/blob/main/CONTRIBUTING.md). To report a security problem in this tool, see [SECURITY.md](https://github.com/ethoic-inc/php-vuln-check/blob/main/SECURITY.md). Taking part means following the [Code of Conduct](https://github.com/ethoic-inc/php-vuln-check/blob/main/CODE_OF_CONDUCT.md).
 
 Questions, press or anything else: **hello@ethoic.com**.
 
@@ -214,4 +218,4 @@ Questions, press or anything else: **hello@ethoic.com**.
 
 ## Disclaimer
 
-php-vuln-check is an open-source project from Ethoic Inc. It is not affiliated with the PHP Group, Sansec, Assetnote, watchTowr or anyone else named here. It is provided as is under the [MIT license](LICENSE). A PATCHED result is evidence about versions and changelogs, not a guarantee. Only check systems you own or are authorized to check.
+php-vuln-check is an open-source project from Ethoic Inc. It is not affiliated with the PHP Group, Sansec, Assetnote, watchTowr or anyone else named here. It is provided as is under the [MIT license](https://github.com/ethoic-inc/php-vuln-check/blob/main/LICENSE). A PATCHED result is evidence about versions and changelogs, not a guarantee. Only check systems you own or are authorized to check.
