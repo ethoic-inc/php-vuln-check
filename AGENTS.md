@@ -22,3 +22,7 @@ A zero-dependency Python CLI that finds PHP installs exposed to known PHP vulner
 
 ## Release (autonomous release rule)
 Merging to main deploys: yes. `.github/workflows/pages.yml` publishes `site/` to GitHub Pages on every push to `main` that touches `site/**`; other merges publish nothing. Releases publish only on a `v*` tag.
+- **Before:** record `git rev-parse origin/main`.
+- **Deploy:** merge the PR to `main` (`pages.yml` publishes `site/` automatically when `site/**` changes and repo variable `PAGES_ENABLED=true`; tagged CLI/PyPI releases require maintainer approval).
+- **Health check:** `python3 -m unittest discover -s tests` exits 0; for `site/**` changes, `curl -fsS -m 10 https://ethoic-inc.github.io/php-vuln-check/ | grep -Fi 'php-vuln-check' >/dev/null` exits 0 once `pages.yml` succeeds.
+- **Rollback:** open and merge a revert PR on `main` (which re-runs `pages.yml` for `site/**` changes).
